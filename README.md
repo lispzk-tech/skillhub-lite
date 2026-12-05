@@ -32,6 +32,12 @@ List discovered skills:
 node ./src/cli.js list examples
 ```
 
+Create a new skill template:
+
+```bash
+node ./src/cli.js init release-notes
+```
+
 Export a static catalog:
 
 ```bash
