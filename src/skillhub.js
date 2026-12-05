@@ -191,7 +191,7 @@ export function renderMarkdown(registry) {
 
 export function renderHtml(registry) {
   const cards = registry.skills.map((skill) => `
-    <article class="card" data-search="${escapeHtml(`${skill.name} ${skill.title} ${skill.description} ${skill.tags.join(' ')}`.toLowerCase())}">
+    <article class="card" data-tags="${escapeHtml(skill.tags.join(' '))}" data-search="${escapeHtml(`${skill.name} ${skill.title} ${skill.description} ${skill.tags.join(' ')}`.toLowerCase())}">
       <h2>${escapeHtml(skill.title)}</h2>
       <p>${escapeHtml(skill.description || 'No description.')}</p>
       <dl>
@@ -201,6 +201,11 @@ export function renderHtml(registry) {
         <div><dt>SHA-256</dt><dd><code>${escapeHtml(skill.hash.slice(0, 16))}…</code></dd></div>
       </dl>
     </article>`).join('\n');
+  const tags = [...new Set(registry.skills.flatMap((skill) => skill.tags))].sort();
+  const tagButtons = ['all', ...tags].map((tag) => `<button type="button" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`).join('');
+  const issueSummary = registry.issues.length
+    ? `<ul>${registry.issues.map((issue) => `<li><strong>${escapeHtml(issue.level)}</strong> <code>${escapeHtml(issue.code)}</code> (${escapeHtml(issue.skill)}): ${escapeHtml(issue.message)}</li>`).join('')}</ul>`
+    : '<p>No audit issues.</p>';
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -213,20 +218,38 @@ export function renderHtml(registry) {
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
     .card { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; }
     dt { font-weight: 700; } dd { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+    .tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .tags button { border: 1px solid #bbb; border-radius: 999px; background: white; padding: .35rem .7rem; cursor: pointer; }
+    .tags button[aria-pressed="true"] { background: #111; color: white; }
   </style>
 </head>
 <body>
   <h1>SkillHub Lite Catalog</h1>
   <p>${registry.summary.skills} skills · ${registry.summary.errors} errors · ${registry.summary.warnings} warnings</p>
   <input id="search" type="search" placeholder="Search skills">
+  <div class="tags" id="tags">${tagButtons}</div>
+  <section>
+    <h2>Audit issues</h2>
+    ${issueSummary}
+  </section>
   <section class="grid">${cards}</section>
   <script>
     const input = document.querySelector('#search');
     const cards = [...document.querySelectorAll('.card')];
-    input.addEventListener('input', () => {
+    const buttons = [...document.querySelectorAll('[data-tag]')];
+    let activeTag = 'all';
+    function applyFilters() {
       const q = input.value.toLowerCase();
-      for (const card of cards) card.hidden = !card.dataset.search.includes(q);
-    });
+      for (const card of cards) {
+        const matchesSearch = card.dataset.search.includes(q);
+        const matchesTag = activeTag === 'all' || card.dataset.tags.split(' ').includes(activeTag);
+        card.hidden = !(matchesSearch && matchesTag);
+      }
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.tag === activeTag));
+    }
+    input.addEventListener('input', applyFilters);
+    for (const button of buttons) button.addEventListener('click', () => { activeTag = button.dataset.tag; applyFilters(); });
+    applyFilters();
   </script>
 </body>
 </html>

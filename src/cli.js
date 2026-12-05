@@ -7,7 +7,7 @@ function usage() {
   return `SkillHub Lite
 
 Usage:
-  skillhub audit [path] [--json] [--fail-on error|warning]
+  skillhub audit [path] [--format text|json|markdown] [--fail-on error|warning]
   skillhub list [path] [--json]
   skillhub export [path] --out <dir>
   skillhub init <name> [path] [--dir skills]
@@ -21,10 +21,11 @@ Commands:
 }
 
 function parseArgs(argv) {
-  const args = { _: [], json: false, failOn: 'error', out: 'dist', dir: 'skills' };
+  const args = { _: [], json: false, format: 'text', failOn: 'error', out: 'dist', dir: 'skills' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--json') args.json = true;
+    if (arg === '--json') { args.json = true; args.format = 'json'; }
+    else if (arg === '--format') args.format = argv[++i];
     else if (arg === '--fail-on') args.failOn = argv[++i];
     else if (arg === '--out') args.out = argv[++i];
     else if (arg === '--dir') args.dir = argv[++i];
@@ -69,8 +70,10 @@ if (command === 'list') {
   await writeFile(path.join(out, 'index.html'), renderHtml(registry));
   console.log(`Exported ${registry.summary.skills} skills to ${out}`);
 } else if (command === 'audit') {
-  if (args.json) {
+  if (args.format === 'json') {
     console.log(JSON.stringify(registry, null, 2));
+  } else if (args.format === 'markdown') {
+    console.log(renderMarkdown(registry));
   } else {
     console.log(`Skills: ${registry.summary.skills}, errors: ${registry.summary.errors}, warnings: ${registry.summary.warnings}`);
     for (const issue of registry.issues) console.log(`${issue.level.toUpperCase()} ${issue.code} (${issue.skill}): ${issue.message}`);
