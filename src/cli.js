@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { buildRegistry, renderHtml, renderMarkdown } from './skillhub.js';
+
+function usage() {
+  return `SkillHub Lite
+
+Usage:
+  skillhub audit [path] [--json] [--fail-on error|warning]
+  skillhub list [path] [--json]
+  skillhub export [path] --out <dir>
+
+Commands:
+  audit   Validate SKILL.md metadata and report unsafe patterns.
+  list    Print discovered skills.
+  export  Write registry.json, catalog.md, and index.html.
+`;
+}
+
+function parseArgs(argv) {
+  const args = { _: [], json: false, failOn: 'error', out: 'dist' };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--json') args.json = true;
+    else if (arg === '--fail-on') args.failOn = argv[++i];
+    else if (arg === '--out') args.out = argv[++i];
+    else if (arg === '--help' || arg === '-h') args.help = true;
+    else args._.push(arg);
+  }
+  return args;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const command = args._[0] || 'audit';
+const target = args._[1] || '.';
+
+if (args.help || command === 'help') {
+  console.log(usage());
+  process.exit(0);
+}
+
+const registry = await buildRegistry(target);
+
+if (command === 'list') {
+  if (args.json) console.log(JSON.stringify(registry.skills, null, 2));
+  else for (const skill of registry.skills) console.log(`${skill.name || '(missing name)'}\t${skill.version || 'unversioned'}\t${skill.path}`);
+} else if (command === 'export') {
+  const out = path.resolve(args.out);
+  await mkdir(out, { recursive: true });
+  await writeFile(path.join(out, 'registry.json'), `${JSON.stringify(registry, null, 2)}\n`);
+  await writeFile(path.join(out, 'catalog.md'), renderMarkdown(registry));
+  await writeFile(path.join(out, 'index.html'), renderHtml(registry));
+  console.log(`Exported ${registry.summary.skills} skills to ${out}`);
+} else if (command === 'audit') {
+  if (args.json) {
+    console.log(JSON.stringify(registry, null, 2));
+  } else {
+    console.log(`Skills: ${registry.summary.skills}, errors: ${registry.summary.errors}, warnings: ${registry.summary.warnings}`);
+    for (const issue of registry.issues) console.log(`${issue.level.toUpperCase()} ${issue.code} (${issue.skill}): ${issue.message}`);
+  }
+  const shouldFail = args.failOn === 'warning'
+    ? registry.summary.errors + registry.summary.warnings > 0
+    : registry.summary.errors > 0;
+  if (shouldFail) process.exitCode = 1;
+} else {
+  console.error(`Unknown command: ${command}`);
+  console.error(usage());
+  process.exitCode = 2;
+}
