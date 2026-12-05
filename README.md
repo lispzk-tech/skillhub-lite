@@ -24,6 +24,7 @@ Audit a workspace:
 
 ```bash
 node ./src/cli.js audit examples --fail-on error
+node ./src/cli.js audit examples --format markdown
 ```
 
 List discovered skills:
@@ -48,7 +49,7 @@ The export writes:
 
 - `registry.json` for tools and CI
 - `catalog.md` for GitHub-readable documentation
-- `index.html` for a searchable static page
+- `index.html` for a searchable static page with tag filters and an audit issue summary
 
 ## Skill format
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Add tag filters and an audit issue summary to the exported HTML catalog.
+- Add `audit --format markdown` for GitHub-readable audit reports.
+
 ## 0.2.0
 
 - Add `skillhub init <name>` to scaffold a valid skill directory.
