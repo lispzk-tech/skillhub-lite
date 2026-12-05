@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { buildRegistry, parseFrontmatter, renderHtml } from '../src/skillhub.js';
+
+async function fixture(files) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'skillhub-lite-'));
+  for (const [name, content] of Object.entries(files)) {
+    const file = path.join(root, name);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+  return root;
+}
+
+test('parseFrontmatter reads scalar and list values', () => {
+  const parsed = parseFrontmatter('---\nname: demo-skill\ndescription: A useful demo skill for tests.\ntags: [agent, audit]\n---\n# Demo\n');
+  assert.equal(parsed.data.name, 'demo-skill');
+  assert.deepEqual(parsed.data.tags, ['agent', 'audit']);
+});
+
+test('valid skill passes audit', async () => {
+  const root = await fixture({
+    'README.md': '# Root\n',
+    'LICENSE': 'MIT\n',
+    'skills/demo/SKILL.md': '---\nname: demo-skill\ndescription: A useful demo skill for validating registry output.\nversion: 0.1.0\nlicense: MIT\n---\n# Demo Skill\n'
+  });
+  const registry = await buildRegistry(root);
+  assert.equal(registry.summary.skills, 1);
+  assert.equal(registry.summary.errors, 0);
+});
+
+test('missing description and duplicate names are errors', async () => {
+  const root = await fixture({
+    'a/SKILL.md': '---\nname: same-name\n---\n# A\n',
+    'b/SKILL.md': '---\nname: same-name\ndescription: Another skill with the same public name.\n---\n# B\n'
+  });
+  const registry = await buildRegistry(root);
+  assert.ok(registry.issues.some((issue) => issue.code === 'missing-description'));
+  assert.ok(registry.issues.some((issue) => issue.code === 'duplicate-name'));
+});
+
+test('html export contains searchable skill cards', async () => {
+  const root = await fixture({
+    'README.md': '# Root\n',
+    'LICENSE': 'MIT\n',
+    'skills/demo/SKILL.md': '---\nname: demo-skill\ndescription: A useful demo skill for validating registry output.\nversion: 0.1.0\nlicense: MIT\n---\n# Demo Skill\n'
+  });
+  const html = renderHtml(await buildRegistry(root));
+  assert.match(html, /Demo Skill/);
+  assert.match(html, /data-search=/);
+});
