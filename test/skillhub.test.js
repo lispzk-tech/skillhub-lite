@@ -55,9 +55,11 @@ test('html export contains searchable skill cards', async () => {
   const root = await fixture({
     'README.md': '# Root\n',
     'LICENSE': 'MIT\n',
-    'skills/demo/SKILL.md': '---\nname: demo-skill\ndescription: A useful demo skill for validating registry output.\nversion: 0.1.0\nlicense: MIT\n---\n# Demo Skill\n'
+    'skills/demo/SKILL.md': '---\nname: demo-skill\ndescription: A useful demo skill for validating registry output.\nversion: 0.1.0\nlicense: MIT\ntags: [demo, audit]\n---\n# Demo Skill\n'
   });
   const html = renderHtml(await buildRegistry(root));
   assert.match(html, /Demo Skill/);
   assert.match(html, /data-search=/);
+  assert.match(html, /data-tag="audit"/);
+  assert.match(html, /No audit issues/);
 });
