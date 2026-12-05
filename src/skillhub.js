@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.skillhub']);
@@ -231,6 +231,34 @@ export function renderHtml(registry) {
 </body>
 </html>
 `;
+}
+
+export function skillTemplate(name) {
+  const title = name.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+  return `---
+name: ${name}
+description: Describe when an agent should use this skill and what outcome it produces.
+version: 0.1.0
+license: MIT
+tags: [agent]
+---
+
+# ${title}
+
+Use this skill when the task matches the description above. Keep the instructions concrete, include the expected output, and avoid secrets or destructive commands.
+`;
+}
+
+export async function initSkill(root, name, options = {}) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name || '')) {
+    throw new Error('Skill name must be kebab-case, for example repo-audit.');
+  }
+  const dir = path.resolve(root, options.dir || 'skills', name);
+  const file = path.join(dir, 'SKILL.md');
+  if (await exists(file)) throw new Error(`Skill already exists: ${file}`);
+  await mkdir(dir, { recursive: true });
+  await writeFile(file, skillTemplate(name));
+  return { name, dir, file };
 }
 
 function escapeHtml(value) {

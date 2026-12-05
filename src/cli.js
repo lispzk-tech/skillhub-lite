@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildRegistry, renderHtml, renderMarkdown } from './skillhub.js';
+import { buildRegistry, initSkill, renderHtml, renderMarkdown } from './skillhub.js';
 
 function usage() {
   return `SkillHub Lite
@@ -10,21 +10,24 @@ Usage:
   skillhub audit [path] [--json] [--fail-on error|warning]
   skillhub list [path] [--json]
   skillhub export [path] --out <dir>
+  skillhub init <name> [path] [--dir skills]
 
 Commands:
   audit   Validate SKILL.md metadata and report unsafe patterns.
+  init    Create a new skill directory with a valid SKILL.md template.
   list    Print discovered skills.
   export  Write registry.json, catalog.md, and index.html.
 `;
 }
 
 function parseArgs(argv) {
-  const args = { _: [], json: false, failOn: 'error', out: 'dist' };
+  const args = { _: [], json: false, failOn: 'error', out: 'dist', dir: 'skills' };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--json') args.json = true;
     else if (arg === '--fail-on') args.failOn = argv[++i];
     else if (arg === '--out') args.out = argv[++i];
+    else if (arg === '--dir') args.dir = argv[++i];
     else if (arg === '--help' || arg === '-h') args.help = true;
     else args._.push(arg);
   }
@@ -38,6 +41,19 @@ const target = args._[1] || '.';
 if (args.help || command === 'help') {
   console.log(usage());
   process.exit(0);
+}
+
+if (command === 'init') {
+  const name = args._[1];
+  const root = args._[2] || '.';
+  try {
+    const created = await initSkill(root, name, { dir: args.dir });
+    console.log(`Created ${created.file}`);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode || 0);
 }
 
 const registry = await buildRegistry(target);
