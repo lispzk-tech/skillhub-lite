@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { buildRegistry, parseFrontmatter, renderHtml } from '../src/skillhub.js';
+import { buildRegistry, initSkill, parseFrontmatter, renderHtml } from '../src/skillhub.js';
 
 async function fixture(files) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'skillhub-lite-'));
@@ -40,6 +40,15 @@ test('missing description and duplicate names are errors', async () => {
   const registry = await buildRegistry(root);
   assert.ok(registry.issues.some((issue) => issue.code === 'missing-description'));
   assert.ok(registry.issues.some((issue) => issue.code === 'duplicate-name'));
+});
+
+test('initSkill creates a discoverable skill template', async () => {
+  const root = await fixture({ 'README.md': '# Root\n', 'LICENSE': 'MIT\n' });
+  const created = await initSkill(root, 'release-notes');
+  const registry = await buildRegistry(root);
+  assert.equal(created.name, 'release-notes');
+  assert.equal(registry.summary.skills, 1);
+  assert.equal(registry.summary.errors, 0);
 });
 
 test('html export contains searchable skill cards', async () => {
