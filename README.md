@@ -27,6 +27,13 @@ node ./src/cli.js audit examples --fail-on error
 node ./src/cli.js audit examples --format markdown
 ```
 
+Check registry health and the highest-value fixes:
+
+```bash
+node ./src/cli.js doctor examples
+node ./src/cli.js doctor examples --json
+```
+
 List discovered skills:
 
 ```bash

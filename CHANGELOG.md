@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Add `skillhub doctor` with a 0-100 registry health score, grade, issue counts by code, and ranked next fixes.
+- Add JSON output for doctor results so CI can surface the same health summary.
+
 ## 0.3.0
 
 - Add tag filters and an audit issue summary to the exported HTML catalog.
