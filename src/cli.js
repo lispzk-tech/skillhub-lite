@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildRegistry, initSkill, renderHtml, renderMarkdown } from './skillhub.js';
+import { buildRegistry, initSkill, renderHtml, renderMarkdown, summarizeHealth } from './skillhub.js';
 
 function usage() {
   return `SkillHub Lite
 
 Usage:
   skillhub audit [path] [--format text|json|markdown] [--fail-on error|warning]
+  skillhub doctor [path] [--json]
   skillhub list [path] [--json]
   skillhub export [path] --out <dir>
   skillhub init <name> [path] [--dir skills]
 
 Commands:
   audit   Validate SKILL.md metadata and report unsafe patterns.
+  doctor  Print a registry health score and the highest-value fixes.
   init    Create a new skill directory with a valid SKILL.md template.
   list    Print discovered skills.
   export  Write registry.json, catalog.md, and index.html.
@@ -59,7 +61,21 @@ if (command === 'init') {
 
 const registry = await buildRegistry(target);
 
-if (command === 'list') {
+if (command === 'doctor') {
+  const health = summarizeHealth(registry);
+  if (args.json) console.log(JSON.stringify(health, null, 2));
+  else {
+    console.log(`Health: ${health.score}/100 (${health.grade})`);
+    console.log(`Skills: ${health.skills}, errors: ${health.errors}, warnings: ${health.warnings}`);
+    if (health.nextFixes.length) {
+      console.log('Next fixes:');
+      for (const item of health.nextFixes) console.log(`- ${item.code} x${item.count}: ${item.fix}`);
+    } else {
+      console.log('No fixes needed.');
+    }
+  }
+  if (health.errors > 0) process.exitCode = 1;
+} else if (command === 'list') {
   if (args.json) console.log(JSON.stringify(registry.skills, null, 2));
   else for (const skill of registry.skills) console.log(`${skill.name || '(missing name)'}\t${skill.version || 'unversioned'}\t${skill.path}`);
 } else if (command === 'export') {

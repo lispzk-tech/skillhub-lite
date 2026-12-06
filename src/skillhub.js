@@ -177,6 +177,43 @@ export async function buildRegistry(root) {
   };
 }
 
+const FIX_GUIDANCE = {
+  'missing-name': 'Add a kebab-case name to SKILL.md frontmatter.',
+  'invalid-name': 'Rename the skill to kebab-case, for example repo-audit.',
+  'missing-description': 'Add a description that says when the skill should be used.',
+  'short-description': 'Expand the description with the trigger and expected outcome.',
+  'missing-version': 'Add a semver version so consumers can pin updates.',
+  'invalid-version': 'Use a semver version such as 0.1.0.',
+  'missing-license': 'Add license metadata or a LICENSE file.',
+  'missing-readme': 'Add a README with install and usage notes.',
+  'duplicate-name': 'Rename one of the duplicate skills so names stay unique.',
+  'curl-pipe-shell': 'Replace download-and-execute snippets with reviewed install steps.',
+  'rm-root': 'Remove recursive deletes that target the filesystem root.',
+  eval: 'Avoid eval; use a parser or explicit dispatch instead.'
+};
+
+export function summarizeHealth(registry) {
+  const byCode = {};
+  for (const issue of registry.issues) {
+    byCode[issue.code] = (byCode[issue.code] || 0) + 1;
+  }
+  const score = Math.max(0, 100 - registry.summary.errors * 25 - registry.summary.warnings * 5);
+  const grade = score >= 90 ? 'excellent' : score >= 75 ? 'good' : score >= 50 ? 'needs-work' : 'blocked';
+  const nextFixes = Object.entries(byCode)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 5)
+    .map(([code, count]) => ({ code, count, fix: FIX_GUIDANCE[code] || 'Review the audit issue and update the skill metadata.' }));
+  return {
+    score,
+    grade,
+    skills: registry.summary.skills,
+    errors: registry.summary.errors,
+    warnings: registry.summary.warnings,
+    byCode,
+    nextFixes
+  };
+}
+
 export function renderMarkdown(registry) {
   const lines = ['# SkillHub Lite Catalog', '', `Generated: ${registry.generatedAt}`, ''];
   for (const skill of registry.skills) {
