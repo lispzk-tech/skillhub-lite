@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { buildRegistry, initSkill, parseFrontmatter, renderHtml, summarizeHealth } from '../src/skillhub.js';
+import { buildRegistry, initSkill, parseFrontmatter, renderHtml, searchSkills, summarizeHealth } from '../src/skillhub.js';
 
 async function fixture(files) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'skillhub-lite-'));
@@ -74,4 +74,15 @@ test('html export contains searchable skill cards', async () => {
   assert.match(html, /data-search=/);
   assert.match(html, /data-tag="audit"/);
   assert.match(html, /No audit issues/);
+});
+
+test('searchSkills matches every term and ranks name hits first', async () => {
+  const root = await fixture({
+    'README.md': '# Root\n', 'LICENSE': 'MIT\n',
+    'a/SKILL.md': '---\nname: repo-audit\ndescription: Review a repository before release day.\nversion: 0.1.0\nlicense: MIT\ntags: [github]\n---\n# Repo Audit\n',
+    'b/SKILL.md': '---\nname: release-notes\ndescription: Draft notes and audit the changelog.\nversion: 0.1.0\nlicense: MIT\ntags: [github]\n---\n# Release Notes\n'
+  });
+  const registry = await buildRegistry(root);
+  assert.deepEqual(searchSkills(registry, 'github audit').map((s) => s.name), ['repo-audit', 'release-notes']);
+  assert.deepEqual(searchSkills(registry, 'missing'), []);
 });
