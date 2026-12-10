@@ -40,6 +40,13 @@ List discovered skills:
 node ./src/cli.js list examples
 ```
 
+Search by name, title, tag, or description (every keyword must match):
+
+```bash
+node ./src/cli.js search audit examples
+node ./src/cli.js search github audit examples --json
+```
+
 Create a new skill template:
 
 ```bash

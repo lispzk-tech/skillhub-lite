@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Add `skillhub search <keyword> [path]` matching name, title, tags, and description; every keyword must match and name hits rank first.
+- Add `--json` output for search results so other tools can consume matches.
+
 ## 0.4.0
 
 - Add `skillhub doctor` with a 0-100 registry health score, grade, issue counts by code, and ranked next fixes.
