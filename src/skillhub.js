@@ -214,6 +214,27 @@ export function summarizeHealth(registry) {
   };
 }
 
+export function searchSkills(registry, query) {
+  const terms = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return [];
+  return registry.skills
+    .map((skill) => {
+      const fields = [
+        [skill.name, 4], [skill.title, 3],
+        [(skill.tags || []).join(' '), 3], [skill.description, 2], [skill.path, 1]
+      ];
+      let score = 0;
+      for (const term of terms) {
+        const hit = fields.find(([text]) => String(text || '').toLowerCase().includes(term));
+        if (!hit) return null;
+        score += hit[1];
+      }
+      return { ...skill, score };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+}
+
 export function renderMarkdown(registry) {
   const lines = ['# SkillHub Lite Catalog', '', `Generated: ${registry.generatedAt}`, ''];
   for (const skill of registry.skills) {

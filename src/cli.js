@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildRegistry, initSkill, renderHtml, renderMarkdown, summarizeHealth } from './skillhub.js';
+import { buildRegistry, initSkill, renderHtml, renderMarkdown, searchSkills, summarizeHealth } from './skillhub.js';
 
 function usage() {
   return `SkillHub Lite
@@ -10,6 +10,7 @@ Usage:
   skillhub audit [path] [--format text|json|markdown] [--fail-on error|warning]
   skillhub doctor [path] [--json]
   skillhub list [path] [--json]
+  skillhub search <keyword> [path] [--json]
   skillhub export [path] --out <dir>
   skillhub init <name> [path] [--dir skills]
 
@@ -18,6 +19,7 @@ Commands:
   doctor  Print a registry health score and the highest-value fixes.
   init    Create a new skill directory with a valid SKILL.md template.
   list    Print discovered skills.
+  search  Find skills by name, title, tag, or description.
   export  Write registry.json, catalog.md, and index.html.
 `;
 }
@@ -39,7 +41,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const command = args._[0] || 'audit';
-const target = args._[1] || '.';
+const target = command === 'search' ? (args._[2] || '.') : (args._[1] || '.');
 
 if (args.help || command === 'help') {
   console.log(usage());
@@ -78,6 +80,12 @@ if (command === 'doctor') {
 } else if (command === 'list') {
   if (args.json) console.log(JSON.stringify(registry.skills, null, 2));
   else for (const skill of registry.skills) console.log(`${skill.name || '(missing name)'}\t${skill.version || 'unversioned'}\t${skill.path}`);
+} else if (command === 'search') {
+  const results = searchSkills(registry, args._[1]);
+  if (!args._[1]) { console.error('Usage: skillhub search <keyword> [path] [--json]'); process.exitCode = 2; }
+  else if (args.json) console.log(JSON.stringify(results, null, 2));
+  else if (!results.length) { console.log(`No skills match "${args._[1]}".`); process.exitCode = 1; }
+  else for (const skill of results) console.log(`${skill.name || '(missing name)'}\t${skill.version || 'unversioned'}\t${skill.path}\t${skill.description}`);
 } else if (command === 'export') {
   const out = path.resolve(args.out);
   await mkdir(out, { recursive: true });
